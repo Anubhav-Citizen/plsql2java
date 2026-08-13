@@ -25,7 +25,8 @@ logging:
   level:
     root: WARN
     com.plsql2java.web: INFO
-    com.plsql2java.orchestration: WARN
+    com.plsql2java.orchestration: INFO
+    com.plsql2java.discovery: INFO
 
 springdoc:
   api-docs:
