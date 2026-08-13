@@ -24,5 +24,8 @@ public enum ConstructType {
     INSERT_STMT,
     UPDATE_STMT,
     DELETE_STMT,
+    VIEW_DEF,
+    SEQUENCE_DEF,
+    TRIGGER_DEF,
     UNKNOWN
 }

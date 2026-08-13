@@ -75,14 +75,8 @@ public class JavaCodeGeneratorService {
         try {
             for (TranslationResult result : results) {
                 MDC.put("objectName", result.getSourceObject().getName());
-                // Triggers and sequences are handled via entity @PrePersist and @SequenceGenerator
-                com.plsql2java.model.OracleObjectType objType = result.getSourceObject().getType();
-                if (objType == com.plsql2java.model.OracleObjectType.TRIGGER
-                        || objType == com.plsql2java.model.OracleObjectType.SEQUENCE) {
-                    log.debug("Skipping service/controller generation for {} ({})",
-                            result.getSourceObject().getName(), objType);
-                    continue;
-                }
+                // Triggers, sequences and views are now translated via dedicated rules
+                // Only skip if JavaIR is null (translation failed)
                 if (result.getJavaIR() == null) {
                     log.warn("Skipping {} — null JavaIR (failed translation)", result.getSourceObject().getName());
                     project.addSkippedObject(result.getSourceObject().getName());

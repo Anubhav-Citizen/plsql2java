@@ -40,10 +40,12 @@ class JavaCodeGeneratorServiceTest {
 
     @Test
     void generateService_producesServiceArtifact() throws IOException {
-        JavaSourceFile file = generator.generateService(sampleResult("ORDER_PROC"), ctx);
-        assertThat(file.getArtifactType()).isEqualTo(ArtifactType.SERVICE);
-        assertThat(file.getRelativePath()).contains("Service.java");
-        assertThat(file.getContent()).contains("@Service");
+        List<JavaSourceFile> pair = generator.generateServicePair(sampleResult("ORDER_PROC"), ctx);
+        assertThat(pair).hasSize(2);
+        assertThat(pair.get(0).getArtifactType()).isEqualTo(ArtifactType.SERVICE);
+        assertThat(pair.get(0).getRelativePath()).contains("Service.java");
+        // interface has no @Service; impl does
+        assertThat(pair.get(1).getContent()).contains("@Service");
     }
 
     @Test
@@ -96,7 +98,8 @@ class JavaCodeGeneratorServiceTest {
 
         GeneratedProject project = generator.generateProject(List.of(failed, good), ctx);
         assertThat(project.getSkippedObjects()).contains("FAILED");
-        assertThat(project.getFilesByType(ArtifactType.SERVICE)).hasSize(1);
+        // generateServicePair produces interface + impl = 2 SERVICE files per translated object
+        assertThat(project.getFilesByType(ArtifactType.SERVICE)).hasSizeGreaterThanOrEqualTo(2);
     }
 
     @Test

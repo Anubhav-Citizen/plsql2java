@@ -82,7 +82,14 @@ public class MigrationJobService {
                 throw new IllegalStateException("Cannot read upload directory: " + uploadId);
             }
         } else if (configId != null) {
-            char[] password = credentialStore.retrieve(configId);
+            CredentialStore.JdbcCredentials creds = credentialStore.retrieve(configId);
+            if (creds == null) {
+                throw new IllegalStateException("JDBC credentials not found for configId: " + configId);
+            }
+            com.plsql2java.common.JdbcConfig jdbcConfig = new com.plsql2java.common.JdbcConfig(
+                    creds.jdbcUrl(), creds.username(), new String(creds.password()));
+            config.setJdbcConfig(jdbcConfig);
+            config.setSchemaName(jdbcConfig.effectiveSchema());
             credentialStore.clear(configId);
         }
 

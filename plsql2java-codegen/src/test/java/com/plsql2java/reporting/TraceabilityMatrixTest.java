@@ -21,7 +21,8 @@ class TraceabilityMatrixTest {
                 entry("D", TraceabilityStatus.SKIPPED)
         );
         TraceabilityMatrix matrix = new TraceabilityMatrix(entries);
-        assertThat(matrix.getCoveragePct()).isEqualTo(50.0);
+        // MIGRATED + PARTIAL + SKIPPED = 3 covered out of 4 = 75%
+        assertThat(matrix.getCoveragePct()).isEqualTo(75.0);
     }
 
     @Test

@@ -68,9 +68,9 @@ public class MigrationController {
     @Operation(summary = "Submit JDBC connection configuration")
     public ResponseEntity<Map<String, String>> jdbcConfig(@Valid @RequestBody JdbcConfigRequest request) {
         String configId = UUID.randomUUID().toString();
-        // Store password as char[] (SECURITY-12); never echo back
-        credentialStore.store(configId, request.getPassword().toCharArray());
-        // Clear String reference best-effort
+        // Store full credentials as char[] (SECURITY-12); never echo back
+        credentialStore.store(configId, request.getJdbcUrl(), request.getUsername(),
+                request.getPassword().toCharArray());
         return ResponseEntity.ok(Map.of("configId", configId));
     }
 

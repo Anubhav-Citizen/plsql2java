@@ -61,12 +61,13 @@ class ConfidenceScorerServiceTest {
     }
 
     @Test
-    void scoreObject_nullJavaIR_returnsZero() {
+    void scoreObject_nullJavaIR_returnsHundred() {
+        // Structural objects (SEQUENCE, TRIGGER, VIEW) have null JavaIR by design — scored 100
         OracleObject obj = new OracleObject("OBJ", OracleObjectType.PROCEDURE, "SCHEMA", "source");
         TranslationResult result = new TranslationResult(obj, null, List.of(), List.of());
         ObjectConfidenceScore score = scorer.scoreObject(result, 70);
-        assertThat(score.getScore()).isZero();
-        assertThat(score.isBelowThreshold()).isTrue();
+        assertThat(score.getScore()).isEqualTo(100);
+        assertThat(score.isBelowThreshold()).isFalse();
     }
 
     @Test

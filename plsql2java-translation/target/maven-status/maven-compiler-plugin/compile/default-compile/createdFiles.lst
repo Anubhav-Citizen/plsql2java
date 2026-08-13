@@ -12,12 +12,14 @@ com\plsql2java\translation\PlSqlParser$CompilationUnitContext.class
 com\plsql2java\translation\PlSqlParser$ForallStatementContext.class
 com\plsql2java\translation\PlSqlParser$FunctionSpecContext.class
 com\plsql2java\translation\PlSqlParser$CursorForStatementContext.class
+com\plsql2java\translation\PlSqlParser$RollbackStatementContext.class
 com\plsql2java\translation\PlSqlParser$DmlStatementContext.class
 com\plsql2java\translation\PlSqlParser$ParamContext.class
 com\plsql2java\translation\PlSqlParser$OpenStatementContext.class
 com\plsql2java\translation\PlSqlParser$InsertStmtContext.class
 com\plsql2java\translation\PlSqlParser$ProcedureSpecContext.class
 com\plsql2java\translation\PlSqlParser$TriggerEventContext.class
+com\plsql2java\translation\PlSqlParser$CommitStatementContext.class
 com\plsql2java\translation\PlSqlParser$VarDeclDefaultContext.class
 com\plsql2java\translation\PlSqlParser$ProcedureDeclContext.class
 com\plsql2java\translation\PlSqlParser$DeleteStatementContext.class
