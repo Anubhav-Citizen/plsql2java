@@ -77,6 +77,8 @@ dataType
     | DATE_KW
     | BOOLEAN_KW
     | INTEGER_KW
+    | CHAR_KW (LPAREN NUMBER_LIT RPAREN)?
+    | TIMESTAMP_KW (LPAREN NUMBER_LIT RPAREN)? (WITH TIME ZONE)?
     | SYS_REFCURSOR
     | ID (DOT ID)? (PERCENT (TYPE | ROWTYPE))?
     ;
@@ -137,6 +139,8 @@ statement
     | assignStatement
     | returnStatement
     | callStatement
+    | commitStatement
+    | rollbackStatement
     | nullStatement
     ;
 
@@ -196,11 +200,11 @@ dmlStatement
     ;
 
 selectIntoStatement
-    : SELECT selectExprList INTO idList FROM ID (WHERE condition)? SEMI
+    : SELECT selectExprList INTO idList FROM ID (WHERE condition)? (FOR UPDATE)? SEMI
     ;
 
 insertStatement
-    : INSERT INTO ID (LPAREN idList RPAREN)? VALUES LPAREN exprList RPAREN SEMI
+    : INSERT INTO ID (LPAREN idList RPAREN)? VALUES LPAREN exprList RPAREN (RETURNING ID INTO ID)? SEMI
     ;
 
 updateStatement
@@ -248,6 +252,14 @@ callStatement
     : ID (DOT ID)? LPAREN exprList? RPAREN SEMI
     ;
 
+commitStatement
+    : COMMIT SEMI
+    ;
+
+rollbackStatement
+    : ROLLBACK SEMI
+    ;
+
 nullStatement
     : NULL_ SEMI
     ;
@@ -271,6 +283,7 @@ condition
 
 expr
     : NUMBER_LIT
+    | MINUS NUMBER_LIT
     | STRING_LIT
     | NULL_
     | TRUE_

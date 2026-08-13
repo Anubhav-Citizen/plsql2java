@@ -49,10 +49,15 @@ public class PlSqlTranslationEngine {
     public TranslationResult translate(OracleObject object, String targetPackage) {
         MDC.put("objectName", object.getName());
         try {
-            // Sequences are handled via @GeneratedValue on entities — no service needed
-            if (object.getType() == com.plsql2java.model.OracleObjectType.SEQUENCE
-                    || object.getType() == com.plsql2java.model.OracleObjectType.TRIGGER) {
-                return buildSkippedResult(object, object.getType() + " handled by entity annotations");
+            // Views, sequences and triggers are handled via dedicated translation rules
+            if (object.getType() == com.plsql2java.model.OracleObjectType.SEQUENCE) {
+                return translateStructural(object, ConstructType.SEQUENCE_DEF, targetPackage);
+            }
+            if (object.getType() == com.plsql2java.model.OracleObjectType.TRIGGER) {
+                return translateStructural(object, ConstructType.TRIGGER_DEF, targetPackage);
+            }
+            if (object.getType() == com.plsql2java.model.OracleObjectType.VIEW) {
+                return translateStructural(object, ConstructType.VIEW_DEF, targetPackage);
             }
 
             TranslationContext context = new TranslationContext(
@@ -115,6 +120,21 @@ public class PlSqlTranslationEngine {
         TranslationOutcome outcome = TranslationOutcome.translated("// " + reason);
         ConstructTranslationResult ctr = new ConstructTranslationResult(ConstructType.UNKNOWN, 0, outcome);
         return new TranslationResult(object, null, List.of(ctr), List.of());
+    }
+
+    /** Translates a structural object (VIEW/SEQUENCE/TRIGGER) via its dedicated rule without parsing PL/SQL. */
+    private TranslationResult translateStructural(OracleObject object, ConstructType type, String targetPackage) {
+        TranslationContext context = new TranslationContext(object.getName(), object.getType(), object.getSchema());
+        AstNode node = new AstNode(type, object.getSourceSpec() != null ? object.getSourceSpec() : "", 1);
+        node.setAttribute("name", object.getName());
+        node.setAttribute("source", object.getSourceSpec() != null ? object.getSourceSpec() : "");
+        TranslationOutcome outcome = applyRule(node, context);
+        ConstructTranslationResult ctr = new ConstructTranslationResult(type, 1, outcome);
+        ctr.setAstNode(node);
+        context.addConstructResult(ctr);
+        JavaIR javaIR = assembler.assemble(object, context, targetPackage);
+        List<FlaggedConstruct> flagged = buildFlaggedConstructs(object.getName(), context);
+        return new TranslationResult(object, javaIR, context.getConstructResults(), flagged);
     }
 
     private String buildSource(OracleObject object) {

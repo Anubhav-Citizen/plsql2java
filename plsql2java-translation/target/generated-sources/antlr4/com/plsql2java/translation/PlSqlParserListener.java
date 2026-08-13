@@ -512,6 +512,26 @@ public interface PlSqlParserListener extends ParseTreeListener {
 	 */
 	void exitCallStatement(PlSqlParser.CallStatementContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link PlSqlParser#commitStatement}.
+	 * @param ctx the parse tree
+	 */
+	void enterCommitStatement(PlSqlParser.CommitStatementContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link PlSqlParser#commitStatement}.
+	 * @param ctx the parse tree
+	 */
+	void exitCommitStatement(PlSqlParser.CommitStatementContext ctx);
+	/**
+	 * Enter a parse tree produced by {@link PlSqlParser#rollbackStatement}.
+	 * @param ctx the parse tree
+	 */
+	void enterRollbackStatement(PlSqlParser.RollbackStatementContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link PlSqlParser#rollbackStatement}.
+	 * @param ctx the parse tree
+	 */
+	void exitRollbackStatement(PlSqlParser.RollbackStatementContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link PlSqlParser#nullStatement}.
 	 * @param ctx the parse tree
 	 */

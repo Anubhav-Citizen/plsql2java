@@ -313,6 +313,18 @@ public interface PlSqlParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitCallStatement(PlSqlParser.CallStatementContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link PlSqlParser#commitStatement}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitCommitStatement(PlSqlParser.CommitStatementContext ctx);
+	/**
+	 * Visit a parse tree produced by {@link PlSqlParser#rollbackStatement}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitRollbackStatement(PlSqlParser.RollbackStatementContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link PlSqlParser#nullStatement}.
 	 * @param ctx the parse tree
 	 * @return the visitor result

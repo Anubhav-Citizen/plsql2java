@@ -7,13 +7,14 @@ import com.plsql2java.translation.model.*;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
 public class JavaIRAssembler {
 
     public JavaIR assemble(OracleObject object, TranslationContext context, String targetPackage) {
-        String className = toPascalCase(object.getName()) + "Service";
+        String className = domainName(object.getName()) + "Service";
         List<String> injectedFields = new ArrayList<>();
         List<String> staticFields = new ArrayList<>();
         List<String> imports = new ArrayList<>();
@@ -147,7 +148,7 @@ public class JavaIRAssembler {
     }
 
     private String translateInsert(PlSqlParser.InsertStatementContext ctx, OracleObject object) {
-        String table = ctx.ID().getText();
+        String table = ctx.ID(0).getText();
         List<org.antlr.v4.runtime.tree.TerminalNode> cols = ctx.idList() != null ? ctx.idList().ID() : List.of();
         List<PlSqlParser.ExprContext> exprs = ctx.exprList() != null ? ctx.exprList().expr() : List.of();
         int count = Math.min(cols.size(), exprs.size());
@@ -170,6 +171,9 @@ public class JavaIRAssembler {
         String table = ctx.ID(0).getText();
         List<org.antlr.v4.runtime.tree.TerminalNode> ids = ctx.ID();
         List<PlSqlParser.ExprContext> exprs = ctx.expr();
+        if (ids.size() < 2 || exprs.isEmpty()) {
+            return "// TODO: UPDATE " + table + " (complex SET clause — translate manually)";
+        }
         List<String> setClauses = new ArrayList<>();
         List<String> setArgs = new ArrayList<>();
         int setCnt = ctx.condition() != null ? exprs.size() - 1 : exprs.size();
@@ -378,6 +382,16 @@ public class JavaIRAssembler {
         }
         sb.append("}\n");
         return sb.toString();
+    }
+
+    /** Strips Oracle prefixes (SP_, FN_, PKG_, TRG_, SEQ_, VW_) and returns PascalCase name. */
+    static String domainName(String oracleName) {
+        if (oracleName == null || oracleName.isBlank()) return "Unknown";
+        String upper = oracleName.toUpperCase();
+        for (String prefix : List.of("PKG_", "TRG_", "SEQ_", "SP_", "FN_", "VW_")) {
+            if (upper.startsWith(prefix)) { oracleName = oracleName.substring(prefix.length()); break; }
+        }
+        return toPascalCase(oracleName);
     }
 
     public static String toPascalCase(String name) {

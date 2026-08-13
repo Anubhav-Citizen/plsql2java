@@ -48,14 +48,16 @@ public class AstBuilder extends PlSqlParserBaseListener {
     @Override
     public void enterInsertStatement(PlSqlParser.InsertStatementContext ctx) {
         AstNode node = new AstNode(ConstructType.INSERT_STMT, ctx.getText(), ctx.start.getLine());
-        node.setAttribute("table", ctx.ID().getText());
+        node.setAttribute("table", ctx.ID(0).getText());
         nodes.add(node);
     }
 
     @Override
     public void enterUpdateStatement(PlSqlParser.UpdateStatementContext ctx) {
         AstNode node = new AstNode(ConstructType.UPDATE_STMT, ctx.getText(), ctx.start.getLine());
-        node.setAttribute("table", ctx.ID(0).getText());
+        // ID(0) may be null when target is a qualified name (schema.table) — fall back to full text
+        String table = (ctx.ID(0) != null) ? ctx.ID(0).getText() : ctx.getText().split("\\s+")[1];
+        node.setAttribute("table", table);
         nodes.add(node);
     }
 

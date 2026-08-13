@@ -6,27 +6,29 @@ import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Stores JDBC passwords in memory as char[] for the duration of config resolution.
- * Passwords are cleared immediately after use. Never serialized or logged. (SECURITY-03/12)
+ * Stores JDBC credentials in memory for the duration of config resolution.
+ * Passwords are stored as char[] and zeroed immediately after use. (SECURITY-03/12)
  */
 @Component
 public class CredentialStore {
 
-    private final ConcurrentHashMap<String, char[]> store = new ConcurrentHashMap<>();
+    public record JdbcCredentials(String jdbcUrl, String username, char[] password) {}
 
-    public void store(String configId, char[] password) {
-        store.put(configId, password);
+    private final ConcurrentHashMap<String, JdbcCredentials> store = new ConcurrentHashMap<>();
+
+    public void store(String configId, String jdbcUrl, String username, char[] password) {
+        store.put(configId, new JdbcCredentials(jdbcUrl, username, password));
     }
 
-    public char[] retrieve(String configId) {
+    public JdbcCredentials retrieve(String configId) {
         return store.get(configId);
     }
 
     /** Zeroes the password array and removes it from the store. */
     public void clear(String configId) {
-        char[] password = store.remove(configId);
-        if (password != null) {
-            Arrays.fill(password, '\0');
+        JdbcCredentials creds = store.remove(configId);
+        if (creds != null) {
+            Arrays.fill(creds.password(), '\0');
         }
     }
 }
