@@ -45,8 +45,9 @@ public class MigrationJobRunner {
         } catch (Exception e) {
             log.error("Analyze job {} failed: {}", jobId, e.getMessage(), e);
             state.setStatus(MigrationJobStatus.FAILED);
-            state.setErrorMessage("Analysis failed");
-            sseRegistry.error(jobId, "Analysis failed");
+            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            state.setErrorMessage(msg);
+            sseRegistry.error(jobId, msg);
         } finally {
             eventBus.unregister(listener);
         }
@@ -65,8 +66,9 @@ public class MigrationJobRunner {
         } catch (Exception e) {
             log.error("Generate job {} failed: {}", jobId, e.getMessage(), e);
             state.setStatus(MigrationJobStatus.FAILED);
-            state.setErrorMessage("Migration failed");
-            sseRegistry.error(jobId, "Migration failed");
+            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            state.setErrorMessage(msg);
+            sseRegistry.error(jobId, msg);
         } finally {
             eventBus.unregister(listener);
         }

@@ -1,3 +1,4 @@
+com\plsql2java\web\service\CredentialStore$JdbcCredentials.class
 com\plsql2java\web\controller\MigrationViewController.class
 com\plsql2java\web\WebApplication.class
 com\plsql2java\web\security\SecurityConfig.class
