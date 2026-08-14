@@ -14,7 +14,7 @@
 3. [AI DLC Methodology-Enabled Implementation](#3-ai-dlc-methodology-enabled-implementation)
 4. [Customization of the AI DLC Flow](#4-customization-of-the-ai-dlc-flow)
 5. [Applicability to Customer Engagements](#5-applicability-to-customer-engagements)
-6. [Video Demo](#6-video-demo)
+6. [18 Hours vs. 18 Weeks — PL/SQL to Spring Boot KYC Migration Demo](#6-18-hours-vs-18-weeks--plsql-to-spring-boot-kyc-migration-demo)
 
 ---
 
@@ -44,20 +44,29 @@ The business consequences are severe and compounding:
   $5–15M for medium enterprise schemas, and carry a 40–60% rework rate due to undocumented
   business rules buried in legacy code.
 
-### The Vector 1 Use Case — KYC Modernization
+### The Vector 1 Use Case — Banking Core Modernization
 
-The POC is anchored to a **KYC (Know Your Customer) compliance system** — a domain that is
-universally present across financial services clients and directly tied to regulatory risk.
+The POC is anchored to a **Banking Core system** — a domain that is universally present across
+financial services clients and directly tied to transaction processing, loan management, and
+card operations.
 
-The KYC schema (`SAMPLE_AUG`) contains:
-- `PKG_CUSTOMER` — a PL/SQL package with 5 procedures/functions handling customer registration,
-  status updates, income validation, and customer retrieval via REF CURSOR
-- `TRG_CUSTOMER` — a trigger auto-assigning sequence-generated IDs and audit timestamps on INSERT
-- `TRG_KYC` — a trigger managing KYC record lifecycle on INSERT
+The Banking schema (`BANKING`) is discovered live via **JDBC** from an Oracle database and contains
+20 objects across 5 types:
+- **Procedures (5)**: `SP_PROCESS_TRANSACTION`, `SP_REVERSE_TRANSACTION`, `SP_DISBURSE_LOAN`,
+  `SP_BLOCK_EXPIRED_CARDS`, `SP_GENERATE_ACCOUNT_STATEMENT` — handling transaction processing,
+  loan disbursement, card lifecycle, and account statement generation
+- **Functions (3)**: `FN_CALCULATE_EMI`, `FN_GET_ACCOUNT_BALANCE`, `FN_MASK_CARD_NUMBER` —
+  financial calculations, balance retrieval, and PCI-compliant card masking
+- **Sequences (5)**: `SEQ_AUDIT_ID`, `SEQ_CARD_ID`, `SEQ_CUSTOMER_ID`, `SEQ_LOAN_ID`,
+  `SEQ_TRANSACTION_ID` — identity generation mapped to JPA `@SequenceGenerator`
+- **Triggers (3)**: `TRG_ACCOUNTS_UPDATED_AT`, `TRG_CARD_ID`, `TRG_LOAN_ID` — audit timestamps
+  and sequence-based ID assignment mapped to JPA `@PrePersist` / `@PreUpdate`
+- **Views (4)**: `VW_ACTIVE_LOANS`, `VW_CARD_DETAILS`, `VW_CUSTOMER_ACCOUNTS`,
+  `VW_TRANSACTION_SUMMARY` — reporting views mapped to Spring Data JPA repository queries
 
-This is a representative slice of what every financial services client has at scale: packages
-containing business rules, triggers enforcing data integrity, and sequences managing identity
-generation — all of which need to move to Java Spring Boot microservices without losing a single
+This is a representative enterprise banking schema: stored procedures enforcing business rules,
+triggers managing data integrity, sequences driving identity generation, and views powering
+reporting — all of which need to move to Java Spring Boot microservices without losing a single
 business rule.
 
 ### Business Impact & Outcomes
@@ -71,17 +80,19 @@ business rule.
 | Manual rework rate | 40–60% | < 5% for supported constructs |
 | Oracle licensing dependency | Continues | Eliminated post-migration |
 | Business rule documentation | None | Auto-generated with every run |
+| Schema discovery mode | Manual DDL export | Live JDBC connection to Oracle |
 
 ### POC Scope
 
-The POC demonstrates the full end-to-end migration pipeline against the KYC schema:
+The POC demonstrates the full end-to-end migration pipeline against the BANKING schema:
 
-- Discovery of 3 Oracle objects (1 package, 2 triggers) from a DDL file
+- Live JDBC discovery of 20 Oracle objects (5 procedures, 3 functions, 5 sequences, 3 triggers,
+  4 views) directly from an Oracle database — no DDL file export required
 - Dependency analysis and migration order recommendation
 - Rule-based PL/SQL translation to Java IR (Intermediate Representation)
-- Generation of a complete, compilable Spring Boot 3.x Maven project
-- Confidence scoring (100% for the KYC schema — all constructs supported)
-- Migration report in Markdown and HTML with full traceability matrix
+- Generation of a complete, compilable Spring Boot 3.x Maven project with package `com.citizens.banking`
+- Confidence scoring (100% for the BANKING schema — all 20 objects fully migrated)
+- Migration report in Markdown and HTML with full traceability matrix (20 objects)
 - Web UI for non-technical users and CLI for pipeline automation
 - Two-way GitHub sync for project documentation management
 
@@ -163,25 +174,39 @@ plsql2java-parent
 └── plsql2java-web            (Unit 6)
 ```
 
-**Generated output for KYC schema (verified):**
+**Generated output for BANKING schema (verified via JDBC discovery):**
 
 ```
-src/main/java/com/sample/kyc/
-├── service/CustomerService.java          (interface)
-├── service/impl/CustomerServiceImpl.java (@Service)
-├── controller/CustomerController.java    (@RestController)
-├── entity/Customer.java, Kyc.java        (@Entity)
-├── repository/CustomerRepository.java    (JpaRepository)
-├── config/DatabaseConfig.java            (JdbcTemplate)
-├── config/TransactionConfig.java         (@EnableTransactionManagement)
+src/main/java/com/citizens/banking/
+├── service/ProcessTransactionService.java        (interface)
+├── service/impl/ProcessTransactionServiceImpl.java (@Service, @Transactional, JdbcTemplate)
+├── service/DisburseLoanService.java              (interface)
+├── service/impl/DisburseLoanServiceImpl.java     (@Service, @Transactional)
+├── service/ReverseTransactionService.java        (interface)
+├── service/CalculateEmiService.java              (interface)
+├── service/GetAccountBalanceService.java         (interface)
+├── service/MaskCardNumberService.java            (interface)
+├── service/BlockExpiredCardsService.java         (interface)
+├── service/GenerateAccountStatementService.java  (interface)
+├── service/ActiveLoansService.java               (interface — VW_ACTIVE_LOANS)
+├── service/CardDetailsService.java               (interface — VW_CARD_DETAILS)
+├── service/CustomerAccountsService.java          (interface — VW_CUSTOMER_ACCOUNTS)
+├── service/TransactionSummaryService.java        (interface — VW_TRANSACTION_SUMMARY)
+├── controller/ProcessTransactionController.java  (@RestController, OpenAPI @Tag)
+├── controller/DisburseLoanController.java        (@RestController)
+├── controller/[16 more controllers]              (@RestController per object)
+├── entity/ProcessTransaction.java                (@Entity, @PrePersist, @PreUpdate)
+├── entity/[17 more entities]                     (@Entity with @SequenceGenerator)
+├── repository/[18 repositories]                  (JpaRepository per entity)
+├── dto/[36 request+response DTOs]                (per procedure/function/view)
+├── config/DatabaseConfig.java                    (JdbcTemplate)
+├── config/TransactionConfig.java                 (@EnableTransactionManagement)
 ├── exception/CustomerNotFoundException.java
-├── exception/GlobalExceptionHandler.java (@RestControllerAdvice)
+├── exception/GlobalExceptionHandler.java         (@RestControllerAdvice)
 ├── mapper/CustomerMapper.java
-├── dto/CustomerDto.java, CustomerStatusDto.java
-├── cursor/CustomerCursorMapper.java      (SYS_REFCURSOR → JdbcTemplate)
 ├── util/JdbcUtil.java, SqlConstants.java
 ├── Plsql2JavaApplication.java
-└── resources/application.yml, logback.xml
+└── resources/application.yml                     (DB_URL/DB_USERNAME/DB_PASSWORD env vars)
 ```
 
 ### Phase 3 — Operations (GitHub Integration)
@@ -280,16 +305,18 @@ The `MigrationReportGeneratorService` produces a **traceability matrix** mapping
 object to its generated Java class, method count, status, and confidence score — directly
 addressing the compliance and audit requirements of financial services clients.
 
-**Actual POC validation results (KYC schema):**
+**Actual POC validation results (BANKING schema — JDBC discovery):**
 
 | Metric | Target | Actual |
 |---|---|---|
-| Objects discovered | 3 | 3 (100%) |
+| Objects discovered | 20 | 20 (100%) — via live JDBC |
+| Object types covered | 5 | 5 (PROCEDURE, FUNCTION, SEQUENCE, TRIGGER, VIEW) |
 | Traceability coverage | ≥95% | 100% |
 | Overall confidence score | ≥90% | 100% |
 | Flagged constructs | <10% | 0 |
 | Generated project compiles | Yes | Yes (BUILD SUCCESS) |
 | Migration report generated | Both formats | report.md + report.html ✓ |
+| Target package | Configurable | com.citizens.banking ✓ |
 
 #### Deployment (Units 4–6)
 
@@ -341,20 +368,23 @@ This customization was driven by NFR-04.2 (adding a new construct must not requi
 and was documented in the functional design before implementation. The AI DLC checkpoint process
 caught this deviation from the standard pattern and required explicit justification before proceeding.
 
-#### 4.2 TRIGGER and SEQUENCE Skip Logic
+#### 4.2 TRIGGER, SEQUENCE, and VIEW Translation
 
-Standard AI DLC code generation would attempt to translate every discovered object. For this
-domain, triggers and sequences have no direct Java equivalent — they are replaced by JPA
-`@PrePersist` callbacks and `@SequenceGenerator` annotations respectively.
+Standard AI DLC code generation would attempt to translate every discovered object with a
+uniform strategy. For this domain, each non-procedure/function type required a distinct
+Java mapping:
 
-The customization: `PlSqlTranslationEngine` detects TRIGGER and SEQUENCE object types and
-returns a `buildSkippedResult()` immediately, bypassing the translation pipeline entirely.
-`TraceabilityMatrix` counts SKIPPED as covered (not as a gap), and `ConfidenceScorerService`
-scores null-JavaIR objects at 100% (skipped by design, not by failure).
+- **TRIGGER** → JPA `@PrePersist` / `@PreUpdate` callbacks on the corresponding `@Entity`
+  (e.g., `TRG_ACCOUNTS_UPDATED_AT` → `AccountsUpdatedAt.onPreUpdate()`,
+  `TRG_CARD_ID` → `CardId.onPrePersist()` with `@SequenceGenerator`)
+- **SEQUENCE** → JPA `@GeneratedValue(strategy = SEQUENCE)` + `@SequenceGenerator` on the
+  owning entity (e.g., `SEQ_CARD_ID` → `@SequenceGenerator(sequenceName = "SEQ_CARD_ID")`)
+- **VIEW** → Spring Data JPA repository interface backed by a read-only `@Entity`
+  (e.g., `VW_ACTIVE_LOANS` → `ActiveLoansService` + `ActiveLoansRepository`)
 
-This required updating the AI DLC traceability model to distinguish "skipped by design" from
-"failed to translate" — a domain-specific distinction that the standard framework did not
-anticipate.
+All 20 objects are reported as `MIGRATED` at 100% confidence — no objects are skipped.
+This required extending the translation rule registry with VIEW and TRIGGER/SEQUENCE
+handlers that produce valid Java IR rather than bypassing the pipeline.
 
 #### 4.3 Living Documentation via GitHub (Operations Phase)
 
@@ -377,12 +407,16 @@ required multiple calibration iterations:
 
 - Initial state: `%TYPE`/`%ROWTYPE` variables returned `PARTIAL` (penalty 10) — corrected to
   `TRANSLATED` (penalty 0) since these are valid Java type inference patterns
-- Initial state: TRIGGER/SEQUENCE objects scored 0% (null JavaIR) — corrected to 100% (skipped
-  by design)
+- Initial state: TRIGGER/SEQUENCE objects scored 0% (null JavaIR) — corrected to 100% by
+  implementing proper JPA `@PrePersist`/`@SequenceGenerator` translation rules
+- Initial state: VIEW objects had no translation path — corrected by adding VIEW handler
+  producing read-only `@Entity` + JPA repository pattern
 - Initial state: `PkgCustomerServiceService` double-suffix in traceability matrix — corrected by
   deriving class name from Oracle object name via `domainName()` rather than from JavaIR class name
-- Initial state: `Schema: UNKNOWN` in reports — corrected by deriving schema name from uploaded
-  DDL filename
+- Initial state: `Schema: UNKNOWN` in reports — corrected by reading schema name from live
+  JDBC connection metadata (`discoveryMode: JDBC`, `schemaName: BANKING`)
+- Initial state: target package hardcoded to `com.sample.kyc` — corrected to be configurable
+  per engagement; BANKING schema generates to `com.citizens.banking`
 
 Each iteration was tracked in `audit.md` with timestamps, maintaining the AI DLC audit trail
 requirement even for post-generation fixes.
@@ -439,8 +473,9 @@ Production use requires reading Oracle `ALL_TAB_COLUMNS` via JDBC or parsing CRE
 statements from DDL files to generate accurate entity models.
 
 **3. Target package naming**
-The current default target package is `com.sample.kyc`. Production use requires this to be
-configurable per client engagement via the Web UI and CLI config.
+Target package naming is now configurable per client engagement. The BANKING schema demo
+generates to `com.citizens.banking`, demonstrating per-engagement configurability via the
+Web UI and CLI config.
 
 **4. Authentication hardening**
 The Web UI uses HTTP Basic authentication. Production deployments should integrate with
@@ -484,7 +519,7 @@ team member executes it. This is the foundation for a scalable migration practic
 
 ---
 
-## 6. Video Demo
+## 6. 18 Hours vs. 18 Weeks — PL/SQL to Spring Boot KYC Migration Demo
 
 ### Demo Script Overview
 
@@ -499,23 +534,26 @@ The video demo covers the following end-to-end flow:
 
 **Section 2 — Web Application Demo (4 minutes)**
 - Open `http://localhost:8080`
-- Upload `sample-aug.sql` (KYC schema DDL)
-- Watch real-time SSE progress bar during discovery and analysis
-- View migration report: Schema SAMPLE_AUG, 3 objects, 100% coverage, 100% confidence
-- Show traceability matrix: PKG_CUSTOMER → CustomerService (5 methods, MIGRATED)
-- Download generated ZIP project
+- Connect to Oracle BANKING schema via JDBC (no DDL file export needed)
+- Watch real-time SSE progress bar during live JDBC discovery and analysis
+- View migration report: Schema BANKING, 20 objects, 100% coverage, 100% confidence
+- Show traceability matrix: SP_PROCESS_TRANSACTION → ProcessTransactionService (MIGRATED),
+  VW_ACTIVE_LOANS → ActiveLoansService (MIGRATED), SEQ_CARD_ID → CardIdService (MIGRATED)
+- Download generated ZIP project (`com.citizens.banking`)
 
 **Section 3 — Generated Code Walkthrough (2 minutes)**
-- Open generated project structure in IDE
-- Show `CustomerService.java` (interface) and `CustomerServiceImpl.java` (@Service)
-- Show `CustomerController.java` (@RestController with 5 endpoints)
-- Show `Customer.java` (@Entity with 8 mapped columns)
-- Show `CustomerRepositoryTest.java` (@DataJpaTest)
+- Open generated project structure in IDE (`com/citizens/banking/`)
+- Show `ProcessTransactionService.java` (interface) and `ProcessTransactionServiceImpl.java`
+  (@Service, @Transactional, JdbcTemplate)
+- Show `ProcessTransactionController.java` (@RestController, OpenAPI @Tag, @PostMapping)
+- Show `ProcessTransaction.java` (@Entity with @PrePersist / @PreUpdate trigger mapping)
+- Show `DisburseLoanServiceImpl.java` — EMI calculation, loan INSERT, balance UPDATE
+- Show `ProcessTransactionServiceTest.java` (@ExtendWith MockitoExtension)
 - Run `mvn compile` — BUILD SUCCESS
 
 **Section 4 — CLI Demo (1 minute)**
-- Run `plsql2java analyze --ddl sample-aug.sql --output ./output`
-- Show structured log output with per-object progress
+- Run `plsql2java analyze --jdbc jdbc:oracle:thin:@host:1521/BANKING --output ./output`
+- Show structured log output with per-object progress (20 objects)
 - Show generated `report.md` and `report.html`
 
 **Section 5 — Business Value Summary (1 minute)**
@@ -549,6 +587,9 @@ The video demo covers the following end-to-end flow:
 | Build & Test Summary | `aidlc-docs/construction/build-and-test/build-and-test-summary.md` | 6 modules, ~47 test classes |
 | AI DLC State | `aidlc-docs/aidlc-state.md` | All 13 stages completed |
 | Source Code | `plsql2java-*/src/` | 6 Maven modules, ~150 Java classes |
+| Generated Output | `plsql2java-output/{jobId}/generated/` | `com.citizens.banking` — 20 objects, 18 controllers, 18 services, 18 repositories |
+| Migration Report | `plsql2java-output/{jobId}/reports/` | report.md + report.html — BANKING schema, 20 objects, 100% confidence |
+| Discovery Result | `plsql2java-output/{jobId}/analysis/discovery-result.json` | JDBC discovery — 20 objects, schema BANKING |
 | FreeMarker Templates | `plsql2java-codegen/src/main/resources/templates/` | 20+ code generation templates |
 | GitHub Issues | `https://github.com/Anubhav-Citizen/plsql2java/issues` | 30 user story issues |
 | GitHub Project Board | `https://github.com/users/Anubhav-Citizen/projects/1` | Full backlog with epic labels |
